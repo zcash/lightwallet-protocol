@@ -10,12 +10,19 @@ and this library adheres to Rust's notion of
 ### Added
 - `compact_formats.CompactPqTxOut`, which represents an output of the
   post-quantum (PQ) transparent bundle of a v7 transaction. Its `index` is the
-  output's index `n + j` in its transaction's outpoint space.
+  output's index `n + j` in its transaction's outpoint space. Its fields are
+  `value` (1), `format` (2), `scheme` (3), `commitment` (4) and `index` (5).
 - `compact_formats.CompactTx` has added fields `pqVin` and `pqVout`, which
   represent the inputs and outputs of the PQ transparent bundle.
 - `service.PoolType` has added value `PQ_TRANSPARENT`, which selects `pqVin`
   and `pqVout`. A server that does not serve PQ transparent data must reject a
   `GetBlockRange` or `GetMempoolTx` request that names it.
+- `service.LightdInfo` has added field `pqTransparentSupport` (19). It is true
+  when the transparent address methods accept PQ addresses.
+- `service.PqOutputData`, which holds the `format`, `scheme` and `commitment`
+  of a PQ transparent output.
+- `service.GetAddressUtxosReply` has added field `pq` (7), which is present
+  only for a PQ coin.
 
 ### Changed
 - `GetBlock` returns `pqVin` and `pqVout`. `GetBlockRangeNullifiers` ignores
@@ -27,12 +34,14 @@ and this library adheres to Rust's notion of
   transaction pays no fee.
 - The address arguments of `GetTaddressTxids`, `GetTaddressTransactions`,
   `GetTaddressBalance`, `GetTaddressBalanceStream`, `GetAddressUtxos` and
-  `GetAddressUtxosStream` may be PQ addresses. A PQ address is a Bech32m
-  string with the human-readable part `tpq`, `tpqtest` or `tpqregtest`; this
-  encoding is provisional. A `GetAddressUtxosReply` for a PQ coin has an empty
-  `script`, and its `index` is the outpoint index `n + j`. An older
-  lightwalletd rejects a PQ address with `InvalidArgument`, so clients must
-  check `lightwalletProtocolVersion` before they send one.
+  `GetAddressUtxosStream` may be PQ addresses when
+  `LightdInfo.pqTransparentSupport` is true. A PQ address is a Bech32m string
+  with the human-readable part `tpq`, `tpqtest` or `tpqregtest`; this encoding
+  is provisional. A `GetAddressUtxosReply` for a PQ coin has an empty
+  `script`, sets `pq`, and its `index` is the outpoint index `n + j`. A server
+  without PQ support returns `Unimplemented` for a valid PQ address, and an
+  older lightwalletd returns `InvalidArgument`. Clients must check
+  `pqTransparentSupport` before they send a PQ address.
 
 ## [v0.6.0] - 2026-10-19
 

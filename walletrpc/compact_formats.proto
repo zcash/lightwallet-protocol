@@ -150,6 +150,21 @@ message TxOut {
 // reveal and satisfy. PQ value is transparent value: the PQ bundle has no
 // separate chain value pool.
 message CompactPqTxOut {
+    // The value of the output, in zatoshis.
+    uint64 value = 1;
+
+    // The output format. In format 0, the commitment is the SHA-256 hash of
+    // the committed script.
+    uint32 format = 2;
+
+    // The signature scheme within the output format. Format 0 defines scheme
+    // 1, Bonsai.
+    uint32 scheme = 3;
+
+    // The commitment to the script that a spend must reveal and satisfy: 32
+    // bytes in format 0.
+    bytes commitment = 4;
+
     // The output's index in its transaction's outpoint space. PQ output `j`
     // (counting from zero, in bundle order) has index `n + j`, where `n` is the
     // number of outputs of the transaction's transparent bundle, or zero if the
@@ -157,22 +172,7 @@ message CompactPqTxOut {
     // (`txid`, `index`). The server computes the index, so a client does not
     // need the transparent output count, and the index stays correct when the
     // server prunes `vout`.
-    uint32 index = 1;
-
-    // The value of the output, in zatoshis.
-    uint64 value = 2;
-
-    // The output format. In format 0, the commitment is the SHA-256 hash of
-    // the committed script.
-    uint32 format = 3;
-
-    // The signature scheme within the output format. Format 0 defines scheme
-    // 1, Bonsai.
-    uint32 scheme = 4;
-
-    // The commitment to the script that a spend must reveal and satisfy: 32
-    // bytes in format 0.
-    bytes commitment = 5;
+    uint32 index = 5;
 }
 
 // A compact representation of a [Sapling Spend](https://zips.z.cash/protocol/protocol.pdf#spendencodingandconsensus).

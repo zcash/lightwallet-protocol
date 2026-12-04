@@ -15,6 +15,17 @@ enum PoolType {
     SAPLING = 2;
     ORCHARD = 3;
     IRONWOOD = 4;
+    // Post-quantum (PQ) transparent inputs and outputs: `CompactTx.pqVin` and
+    // `CompactTx.pqVout`. PQ value is transparent value, so this value selects
+    // data, not a separate chain value pool. `TRANSPARENT` does not select PQ
+    // data, and `PQ_TRANSPARENT` does not select `vin` or `vout`.
+    //
+    // A server that does not serve PQ transparent data MUST reject a request
+    // that names `PQ_TRANSPARENT` with an error, rather than return
+    // `CompactTx` values without PQ data. Servers that predate this value may
+    // not know it and may return no data for it, so clients MUST check
+    // `LightdInfo.lightwalletProtocolVersion` before they name it.
+    PQ_TRANSPARENT = 5;
 }
 
 // A BlockID message contains identifiers to select a block: a height or a
@@ -35,7 +46,8 @@ message BlockID {
 // returned to include only data relevant to the requested pool types. Clients MUST
 // verify that the version of the server they are connected to are capable
 // of returning pruned and/or transparent data before setting `poolTypes`
-// to a non-empty value.
+// to a non-empty value, and that it serves `PQ_TRANSPARENT` before naming it:
+// a server that does not know a pool type may return no data for it.
 message BlockRange {
     BlockID start = 1;
     BlockID end = 2;
@@ -237,7 +249,8 @@ service CompactTxStreamer {
     // Return the compact block corresponding to the given block identifier.
     //
     // The returned `CompactBlock` includes transaction data for all value
-    // pools, including transparent inputs (`vin`) and outputs (`vout`). This
+    // pools, including transparent inputs (`vin`) and outputs (`vout`), and
+    // post-quantum transparent inputs (`pqVin`) and outputs (`pqVout`). This
     // differs from `GetBlockRange`, which supports filtering by pool type and
     // defaults to returning only shielded (Sapling, Orchard, and Ironwood)
     // data. Clients that require only data for specific pools should use
@@ -272,8 +285,9 @@ service CompactTxStreamer {
     // (Sapling spend nullifiers, Orchard action nullifiers, and Ironwood action
     // nullifiers). Transparent transaction data, Sapling outputs, full
     // Orchard/Ironwood action data, and commitment tree sizes are not included.
-    // Implementations MUST ignore any
-    // `PoolType::TRANSPARENT` member of the `poolTypes` field of the request.
+    // Implementations MUST ignore any `PoolType::TRANSPARENT` or
+    // `PoolType::PQ_TRANSPARENT` member of the `poolTypes` field of the
+    // request.
     //
     // Note: this method is deprecated; use `GetBlockRange` with the
     // appropriate `poolTypes` instead.

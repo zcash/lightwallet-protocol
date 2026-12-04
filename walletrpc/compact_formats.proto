@@ -49,6 +49,8 @@ message CompactBlock {
 // is relevant to it (either pays to it or spends from it) via shielded elements. Additionally,
 // it can optionally include the minimum necessary data to detect payments to transparent addresses
 // related to your wallet.
+// It can also optionally include the inputs and outputs of the transaction's
+// post-quantum (PQ) transparent bundle.
 message CompactTx {
     // The index of the transaction within the block.
     uint64 index = 1;
@@ -61,11 +63,12 @@ message CompactTx {
     bytes txid = 2;
 
     // The transaction fee: present if server can provide. In the case of a
-    // stateless server and a transaction with transparent inputs, this will be
-    // unset because the calculation requires reference to prior transactions.
-    // If there are no transparent inputs, the fee will be calculable as:
+    // stateless server and a transaction with transparent or post-quantum (PQ)
+    // transparent inputs, this will be unset because the calculation requires
+    // reference to prior transactions. If there are no such inputs, the fee
+    // will be calculable as:
     //    valueBalanceSapling + valueBalanceOrchard + valueBalanceIronwood
-    //    + sum(vPubNew) - sum(vPubOld) - sum(tOut)
+    //    + sum(vPubNew) - sum(vPubOld) - sum(tOut) - sum(pqOut)
     uint32 fee = 3;
 
     repeated CompactSaplingSpend spends = 4;
@@ -81,8 +84,28 @@ message CompactTx {
     // first transaction in any block.
     repeated CompactTxIn vin = 7;
 
-    // A sequence of transparent outputs being created by the transaction.
+    // A sequence of transparent outputs being created by the transaction's
+    // transparent bundle. These have outpoint indices 0 to n - 1, where n is
+    // the number of outputs of the transparent bundle. PQ transparent outputs
+    // never appear here; see `pqVout`.
     repeated TxOut vout = 8;
+
+    // The inputs of the transaction's post-quantum (PQ) transparent bundle, in
+    // bundle order. Each one spends a PQ transparent output.
+    //
+    // A PQ input appears only here, never in `vin`, and a legacy transparent
+    // input appears only in `vin`. A coinbase transaction has no PQ inputs.
+    //
+    // Present only when the request selects `PoolType.PQ_TRANSPARENT`, and in
+    // the result of `GetBlock`.
+    repeated CompactTxIn pqVin = 10;
+
+    // The outputs of the transaction's PQ transparent bundle, in bundle order.
+    // A coinbase transaction may have PQ outputs.
+    //
+    // Present only when the request selects `PoolType.PQ_TRANSPARENT`, and in
+    // the result of `GetBlock`.
+    repeated CompactPqTxOut pqVout = 11;
 }
 
 // A compact representation of a transparent transaction input.
@@ -92,8 +115,10 @@ message CompactTxIn {
     // hex-encoded.
     bytes prevoutTxid = 1;
 
-    // The index of the output being spent in the `vout` array of the
-    // transaction referred to by `prevoutTxid`.
+    // The index of the output being spent in the outpoint space of the
+    // transaction referred to by `prevoutTxid`. For an entry of `vin`, this is
+    // the output's index in that transaction's `vout` array. For an entry of
+    // `pqVin`, this is the `index` of the spent `CompactPqTxOut`.
     uint32 prevoutIndex = 2;
 }
 
@@ -107,6 +132,39 @@ message TxOut {
 
     // The script pubkey that must be satisfied in order to spend this output.
     bytes scriptPubKey = 2;
+}
+
+// A post-quantum (PQ) transparent output, from the PQ transparent bundle of a
+// v7 transaction.
+//
+// A PQ output is not a script. It is a value, an output format, a signature
+// scheme within that format, and a commitment to the script that a spend must
+// reveal and satisfy. PQ value is transparent value: the PQ bundle has no
+// separate chain value pool.
+message CompactPqTxOut {
+    // The output's index in its transaction's outpoint space. PQ output `j`
+    // (counting from zero, in bundle order) has index `n + j`, where `n` is the
+    // number of outputs of the transaction's transparent bundle, or zero if the
+    // transaction has no transparent bundle. A spend names this output as
+    // (`txid`, `index`). The server computes the index, so a client does not
+    // need the transparent output count, and the index stays correct when the
+    // server prunes `vout`.
+    uint32 index = 1;
+
+    // The value of the output, in zatoshis.
+    uint64 value = 2;
+
+    // The output format. In format 0, the commitment is the SHA-256 hash of
+    // the committed script.
+    uint32 format = 3;
+
+    // The signature scheme within the output format. Format 0 defines scheme
+    // 1, Bonsai.
+    uint32 scheme = 4;
+
+    // The commitment to the script that a spend must reveal and satisfy: 32
+    // bytes in format 0.
+    bytes commitment = 5;
 }
 
 // A compact representation of a [Sapling Spend](https://zips.z.cash/protocol/protocol.pdf#spendencodingandconsensus).

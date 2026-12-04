@@ -291,7 +291,7 @@ message GetAddressUtxosReply {
     // Output index in the shared transparent outpoint space: legacy outputs
     // occupy `0..n-1` and PQ outputs follow at `n + j`, where `n` is the
     // transaction's transparent output count and `j` the output's position
-    // in its PQ bundle.
+    // in the transparent bundle's PQ output list.
     int32 index = 2;
     // Populated with the legacy `scriptPubKey` for P2PKH/P2SH outputs; empty
     // for post-quantum transparent outputs (where `pq` is set instead).

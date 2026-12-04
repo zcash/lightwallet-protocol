@@ -9,11 +9,12 @@ and this library adheres to Rust's notion of
 
 ### Added
 - `compact_formats.CompactPqTxOut`, which represents an output of the
-  post-quantum (PQ) transparent bundle of a v7 transaction. Its `index` is the
-  output's index `n + j` in its transaction's outpoint space. Its fields are
-  `value` (1), `format` (2), `scheme` (3), `commitment` (4) and `index` (5).
+  post-quantum (PQ) output list of a v7 transaction's transparent bundle. Its
+  `index` is the output's index `n + j` in its transaction's outpoint space.
+  Its fields are `value` (1), `format` (2), `scheme` (3), `commitment` (4) and
+  `index` (5).
 - `compact_formats.CompactTx` has added fields `pqVin` and `pqVout`, which
-  represent the inputs and outputs of the PQ transparent bundle.
+  represent the PQ inputs and outputs of the transparent bundle.
 - `service.PoolType` has added value `PQ_TRANSPARENT`, which selects `pqVin`
   and `pqVout`. A server that does not serve PQ transparent data must reject a
   `GetBlockRange` or `GetMempoolTx` request that names it.

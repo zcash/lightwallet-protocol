@@ -62,13 +62,21 @@ message CompactTx {
     // exclusively a textual representation of a txid.
     bytes txid = 2;
 
-    // The transaction fee: present if server can provide. In the case of a
-    // stateless server and a transaction with transparent or post-quantum (PQ)
-    // transparent inputs, this will be unset because the calculation requires
-    // reference to prior transactions. If there are no such inputs, the fee
-    // will be calculable as:
+    // The transaction fee: present if server can provide.
+    //
+    // A v7 transaction records its fee explicitly, in the delta of its fee
+    // bundle (ZIP 248 bundle type 5). For a non-coinbase v7 transaction, the
+    // fee is the negated fee delta, so any server can provide it, whatever
+    // inputs the transaction spends. In a v7 coinbase transaction, the fee
+    // delta is the fees the block collects, not a fee the coinbase pays: a
+    // coinbase transaction pays no fee.
+    //
+    // For an earlier transaction version, in the case of a stateless server
+    // and a transaction with transparent inputs, this will be unset because
+    // the calculation requires reference to prior transactions. If there are
+    // no transparent inputs, the fee will be calculable as:
     //    valueBalanceSapling + valueBalanceOrchard + valueBalanceIronwood
-    //    + sum(vPubNew) - sum(vPubOld) - sum(tOut) - sum(pqOut)
+    //    + sum(vPubNew) - sum(vPubOld) - sum(tOut)
     uint32 fee = 3;
 
     repeated CompactSaplingSpend spends = 4;

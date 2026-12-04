@@ -20,11 +20,13 @@ enum PoolType {
     // data, not a separate chain value pool. `TRANSPARENT` does not select PQ
     // data, and `PQ_TRANSPARENT` does not select `vin` or `vout`.
     //
-    // A server that does not serve PQ transparent data MUST reject a request
-    // that names `PQ_TRANSPARENT` with an error, rather than return
-    // `CompactTx` values without PQ data. Servers that predate this value may
-    // not know it and may return no data for it, so clients MUST check
-    // `LightdInfo.lightwalletProtocolVersion` before they name it.
+    // A server that does not serve PQ transparent data MUST reject a
+    // `GetBlockRange` or `GetMempoolTx` request that names `PQ_TRANSPARENT`
+    // with an error, rather than return `CompactTx` values without PQ data.
+    // `GetBlockRangeNullifiers` returns no transparent data, so it ignores
+    // `PQ_TRANSPARENT` instead; see that method. Servers that predate this
+    // value may not know it and may return no data for it, so clients MUST
+    // check `LightdInfo.lightwalletProtocolVersion` before they name it.
     PQ_TRANSPARENT = 5;
 }
 
@@ -287,7 +289,9 @@ service CompactTxStreamer {
     // Orchard/Ironwood action data, and commitment tree sizes are not included.
     // Implementations MUST ignore any `PoolType::TRANSPARENT` or
     // `PoolType::PQ_TRANSPARENT` member of the `poolTypes` field of the
-    // request.
+    // request. This holds for a server that does not serve PQ transparent
+    // data too: the rule that such a server rejects `PQ_TRANSPARENT` does not
+    // apply to this method.
     //
     // Note: this method is deprecated; use `GetBlockRange` with the
     // appropriate `poolTypes` instead.

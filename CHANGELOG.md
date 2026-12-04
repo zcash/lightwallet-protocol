@@ -15,13 +15,16 @@ and this library adheres to Rust's notion of
   represent the inputs and outputs of the PQ transparent bundle.
 - `service.PoolType` has added value `PQ_TRANSPARENT`, which selects `pqVin`
   and `pqVout`. A server that does not serve PQ transparent data must reject a
-  request that names it.
+  `GetBlockRange` or `GetMempoolTx` request that names it.
 
 ### Changed
 - `GetBlock` returns `pqVin` and `pqVout`. `GetBlockRangeNullifiers` ignores
   `PQ_TRANSPARENT`.
 - `CompactTxIn.prevoutIndex` is documented as an index in the outpoint space,
   which PQ outputs share with transparent outputs.
+- `CompactTx.fee` documents the explicit fee of a v7 transaction: the negated
+  fee-bundle delta, available to stateless servers too. A coinbase
+  transaction pays no fee.
 
 ## [v0.6.0] - 2026-10-19
 

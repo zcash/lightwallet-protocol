@@ -142,8 +142,8 @@ message LightdInfo {
 // block range must be specified. Mempool transactions are not included.
 //
 // When `LightdInfo.pqTransparentSupport` is true, `address` may also be a
-// standalone post-quantum transparent address (provisional Bech32m encoding).
-// See `Address`.
+// post-quantum (PQ) address: a ZIP 316 Revision 2 Unified Address that holds
+// one PQ receiver. See `Address`.
 //
 // The `poolTypes` field of the `range` argument should be ignored.
 // Implementations MAY consider it an error if any pool types are specified.
@@ -182,21 +182,27 @@ message StandardFee {
 // `TransparentAddressBlockFilter`, `GetAddressUtxosArg` and
 // `GetAddressUtxosReply` hold transparent addresses (t-addresses). When
 // `LightdInfo.pqTransparentSupport` is true, each of these strings may
-// instead be a standalone post-quantum (PQ) transparent address. The methods
+// instead be a post-quantum (PQ) address. The methods
 // that take them (`GetTaddressTxids`, `GetTaddressTransactions`,
 // `GetTaddressBalance`, `GetTaddressBalanceStream`, `GetAddressUtxos` and
 // `GetAddressUtxosStream`) then also look up the coins of PQ addresses.
 //
-// A PQ address is a Bech32m string (BIP 350). Its human-readable part is
-// `tpq` on Mainnet, `tpqregtest` on Regtest and `tpqtest` on other test
-// networks. Its data part is two 5-bit words, the output format and the
-// signature scheme, followed by 52 5-bit words that pack the 32-byte
-// commitment with zero padding bits, and the 6-character checksum. The string
-// therefore has 60 characters after the separator `1`. Format 0 defines only
-// scheme 1 (Bonsai), so a valid address begins `tpq1qp`, `tpqtest1qp` or
-// `tpqregtest1qp`. A PQ address is all lowercase or all uppercase, never
-// mixed case. A server accepts only the human-readable part of the network
-// it serves. This encoding is provisional and may change.
+// A PQ address is a ZIP 316 Revision 2 Unified Address with the
+// human-readable part `tu` on Mainnet, `turegtest` on Regtest and `tutest`
+// on other test networks. Its only data item is one PQ receiver: typecode
+// 0x04 (provisional), whose 32 bytes are the commitment of a format 0,
+// scheme 1 (Bonsai) output. A Unified Address with any other data item,
+// including a second receiver of any type, is not a PQ address. Metadata
+// items follow ZIP 316: Address Expiry (0xE0, 0xE1) is accepted and does not
+// affect the lookup, because an expired address can still hold coins; any
+// other MUST-understand item (0xE2 to 0xFC) makes the string invalid. A
+// server rejects a string longer than 256 characters, and accepts only the
+// human-readable part of the network it serves. The typecode is provisional
+// until a ZIP assigns it.
+//
+// Several strings can name one PQ key, for example with and without an
+// expiry item. A reply names the key by its canonical string: lowercase,
+// without metadata items, for the network the server serves.
 //
 // A server whose `pqTransparentSupport` is false returns `UNIMPLEMENTED` for
 // a valid PQ address. lightwalletd before v0.7.0-pq.0 returns
@@ -275,16 +281,15 @@ message PqOutputData {
 // Results are sorted by height, which makes it easy to issue another
 // request that picks up from where the previous left off.
 // When `LightdInfo.pqTransparentSupport` is true, `addresses` may contain
-// standalone post-quantum transparent addresses (provisional Bech32m encoding)
-// alongside legacy t-addresses. See `Address`.
+// PQ addresses alongside legacy t-addresses. See `Address`.
 message GetAddressUtxosArg {
     repeated string addresses = 1;  // t-addresses or PQ addresses
     uint64 startHeight = 2;
     uint32 maxEntries = 3; // zero means unlimited
 }
-// A transparent or PQ coin. For a PQ coin, `address` is the PQ address,
-// `script` is empty, and `pq` holds the output's format, scheme and
-// commitment.
+// A transparent or PQ coin. For a PQ coin, `address` is the canonical PQ
+// address (see `Address`), `script` is empty, and `pq` holds the output's
+// format, scheme and commitment.
 message GetAddressUtxosReply {
     string address = 6;
     bytes txid = 1;

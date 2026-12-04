@@ -41,10 +41,13 @@ field numbers and names may change before an upstream release.
 - The address arguments of `GetTaddressTxids`, `GetTaddressTransactions`,
   `GetTaddressBalance`, `GetTaddressBalanceStream`, `GetAddressUtxos` and
   `GetAddressUtxosStream` may be PQ addresses when
-  `LightdInfo.pqTransparentSupport` is true. A PQ address is a Bech32m string
-  with the human-readable part `tpq`, `tpqtest` or `tpqregtest`; this encoding
-  is provisional. A `GetAddressUtxosReply` for a PQ coin has an empty
-  `script`, sets `pq`, and its `index` is the outpoint index `n + j`. A server
+  `LightdInfo.pqTransparentSupport` is true. A PQ address is a ZIP 316
+  Revision 2 Unified Address (`tu`, `tutest` or `turegtest`) whose only data
+  item is one PQ receiver, typecode 0x04 (provisional). Address Expiry items
+  are accepted and ignored; strings over 256 characters are rejected. A
+  `GetAddressUtxosReply` for a PQ coin names the key by its canonical address
+  (lowercase, without metadata), has an empty `script`, sets `pq`, and its
+  `index` is the outpoint index `n + j`. A server
   without PQ support returns `Unimplemented` for a valid PQ address, and an
   older lightwalletd returns `InvalidArgument`. Clients must check
   `pqTransparentSupport` before they send a PQ address.

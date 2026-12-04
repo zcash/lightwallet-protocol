@@ -5,7 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this library adheres to Rust's notion of
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v0.7.0-pq.0] - 2026-12-04
+
+This is a pre-release of the valargroup fork for the post-quantum transparent
+pilot on Regtest. The PQ transaction layout (PQ input and output lists in the
+v7 transparent bundle, Common #774) is a draft pending the ZIP 248 owners, so
+field numbers and names may change before an upstream release.
 
 ### Added
 - `compact_formats.CompactPqTxOut`, which represents an output of the

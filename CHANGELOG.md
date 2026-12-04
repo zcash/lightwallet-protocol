@@ -25,6 +25,14 @@ and this library adheres to Rust's notion of
 - `CompactTx.fee` documents the explicit fee of a v7 transaction: the negated
   fee-bundle delta, available to stateless servers too. A coinbase
   transaction pays no fee.
+- The address arguments of `GetTaddressTxids`, `GetTaddressTransactions`,
+  `GetTaddressBalance`, `GetTaddressBalanceStream`, `GetAddressUtxos` and
+  `GetAddressUtxosStream` may be PQ addresses. A PQ address is a Bech32m
+  string with the human-readable part `tpq`, `tpqtest` or `tpqregtest`; this
+  encoding is provisional. A `GetAddressUtxosReply` for a PQ coin has an empty
+  `script`, and its `index` is the outpoint index `n + j`. An older
+  lightwalletd rejects a PQ address with `InvalidArgument`, so clients must
+  check `lightwalletProtocolVersion` before they send one.
 
 ## [v0.6.0] - 2026-10-19
 

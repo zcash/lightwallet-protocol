@@ -140,7 +140,7 @@ message LightdInfo {
 // The `poolTypes` field of the `range` argument should be ignored.
 // Implementations MAY consider it an error if any pool types are specified.
 message TransparentAddressBlockFilter {
-    string address = 1;     // t-address
+    string address = 1;     // t-address, or a PQ address (see `Address`)
     BlockRange range = 2;   // start, end heights only
 }
 
@@ -168,11 +168,30 @@ message StandardFee {
     uint32 estimatorVersion = 2; // backend fee-estimator version, 0 = static ZIP 317 marginal fee
 }
 
+// Address strings.
+//
+// The address fields of `Address`, `AddressList`,
+// `TransparentAddressBlockFilter`, `GetAddressUtxosArg` and
+// `GetAddressUtxosReply` hold transparent addresses (t-addresses). On a
+// server that reports `LightdInfo.lightwalletProtocolVersion` v0.7.0-pq.0 or
+// later, each of these strings may instead be a post-quantum (PQ) transparent
+// address. The methods that take them (`GetTaddressTxids`,
+// `GetTaddressTransactions`, `GetTaddressBalance`, `GetTaddressBalanceStream`,
+// `GetAddressUtxos` and `GetAddressUtxosStream`) then also look up the coins
+// of PQ addresses. A PQ address is a lowercase Bech32m string with the
+// human-readable part `tpq` (Mainnet), `tpqtest` (Testnet) or `tpqregtest`
+// (Regtest). This encoding is provisional and may change.
+//
+// lightwalletd before v0.7.0-pq.0 rejects a PQ address with
+// `InvalidArgument`, because its address check accepts only t-addresses. A
+// wallet that sends a PQ address to such a server therefore gets an error,
+// not an empty result. Other servers may behave differently, so clients MUST
+// check `lightwalletProtocolVersion` before they send a PQ address.
 message Address {
-    string address = 1;
+    string address = 1;     // t-address or PQ address
 }
 message AddressList {
-    repeated string addresses = 1;
+    repeated string addresses = 1;  // t-addresses or PQ addresses
 }
 message Balance {
     int64 valueZat = 1;
@@ -228,15 +247,20 @@ message SubtreeRoot {
 // Results are sorted by height, which makes it easy to issue another
 // request that picks up from where the previous left off.
 message GetAddressUtxosArg {
-    repeated string addresses = 1;
+    repeated string addresses = 1;  // t-addresses or PQ addresses (see `Address`)
     uint64 startHeight = 2;
     uint32 maxEntries = 3; // zero means unlimited
 }
+// A transparent or PQ coin. For a PQ coin, `address` is the PQ address,
+// `script` is empty because PQ outputs have no script, and `index` is the
+// output's index `n + j` in its transaction's outpoint space, where `n` is
+// the transaction's transparent output count and `j` the output's position
+// in its PQ bundle.
 message GetAddressUtxosReply {
     string address = 6;
     bytes txid = 1;
-    int32 index = 2;
-    bytes script = 3;
+    int32 index = 2;    // outpoint index of the output
+    bytes script = 3;   // scriptPubKey; empty for a PQ coin
     int64 valueZat = 4;
     uint64 height = 5;
 }
@@ -306,6 +330,7 @@ service CompactTxStreamer {
     rpc SendTransaction(RawTransaction) returns (SendResponse) {}
 
     // Return RawTransactions that match the given transparent address filter.
+    // The address may be a PQ address; see `Address`.
     //
     // Note: This function is misnamed, it returns complete `RawTransaction` values, not TxIds.
     // NOTE: this method is deprecated, please use GetTaddressTransactions instead.
@@ -313,8 +338,11 @@ service CompactTxStreamer {
 
     // Return the transactions corresponding to the given t-address within the given block range.
     // Mempool transactions are not included in the results.
+    // The address may be a PQ address; see `Address`.
     rpc GetTaddressTransactions(TransparentAddressBlockFilter) returns (stream RawTransaction) {}
 
+    // Return the total balance of the given addresses, which may include PQ
+    // addresses; see `Address`.
     rpc GetTaddressBalance(AddressList) returns (Balance) {}
     rpc GetTaddressBalanceStream(stream Address) returns (Balance) {}
 
@@ -347,6 +375,8 @@ service CompactTxStreamer {
     // for the specified shielded protocol (Sapling, Orchard, or Ironwood).
     rpc GetSubtreeRoots(GetSubtreeRootsArg) returns (stream SubtreeRoot) {}
 
+    // Return the unspent outputs of the given addresses, which may include
+    // PQ addresses; see `Address` and `GetAddressUtxosReply`.
     rpc GetAddressUtxos(GetAddressUtxosArg) returns (GetAddressUtxosReplyList) {}
     rpc GetAddressUtxosStream(GetAddressUtxosArg) returns (stream GetAddressUtxosReply) {}
 

@@ -5,10 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this library adheres to Rust's notion of
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v0.7.0] - 2026-12-14
 
 The PQ transaction layout (PQ input and output lists in the v7 transparent
-bundle) remains a draft pending the ZIP 248 owners.
+bundle) is specified in [ZIP 248](https://zips.z.cash/zip-0248) and
+[ZIP 273](https://zips.z.cash/zip-0273).
 
 ### Added
 - `compact_formats.CompactPqTxOut`, which represents an output of the

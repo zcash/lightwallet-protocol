@@ -72,7 +72,8 @@ message CompactTx {
     // clients requiring an exact fee can decode the full transaction.
     //
     // For earlier versions, a stateless server leaves this unset when the
-    // transaction has transparent inputs. Otherwise, the fee is:
+    // transaction has transparent inputs. If there are no transparent inputs,
+    // the fee is:
     //    valueBalanceSapling + valueBalanceOrchard + valueBalanceIronwood
     //    + sum(vPubNew) - sum(vPubOld) - sum(tOut)
     uint32 fee = 3;
